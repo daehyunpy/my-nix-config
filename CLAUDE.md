@@ -70,7 +70,7 @@ Keep reusable plugins and agent resources in `.claude/` so compatible tools can 
 
 ## OMP
 
-Install OMP separately and launch from the selected checkout or worktree root:
+On macOS, nix-darwin installs OMP through Homebrew. On other platforms, install it separately. Launch from the selected checkout or worktree root:
 
 ```sh
 omp --cwd .
