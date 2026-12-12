@@ -2,11 +2,40 @@
   pkgs,
   config,
   lib,
+  deploymentHomeProfile,
+  deploymentRevision,
   ...
 }:
 let
   homePathString = config.home.homeDirectory;
   makeOutOfStore = config.lib.file.mkOutOfStoreSymlink;
+  applyNixLinux = pkgs.writeShellApplication {
+    name = "apply-nix-linux";
+    runtimeInputs = [
+      config.nix.package
+      config.programs.git.package
+      config.programs.home-manager.package
+      pkgs.curl
+      pkgs.jq
+    ];
+    text = ''
+      export NIX_CONFIG_CHECKOUT=${lib.escapeShellArg "${homePathString}/.config/nix"}
+      export NIX_CONFIG_HOME_PROFILE=${lib.escapeShellArg deploymentHomeProfile}
+      export NIX_CONFIG_REVISION=${lib.escapeShellArg deploymentRevision}
+      ${builtins.readFile ../../scripts/check-commit-ci.sh}
+      ${builtins.readFile ../../scripts/apply-nix-linux.sh}
+    '';
+  };
+  applyNix = pkgs.writeShellApplication {
+    name = "apply-nix";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      ${lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+        export APPLY_NIX_LINUX=${lib.escapeShellArg (lib.getExe' applyNixLinux "apply-nix-linux")}
+      ''}
+      ${builtins.readFile ../../scripts/apply-nix.sh}
+    '';
+  };
 in
 {
   home = {
@@ -24,6 +53,7 @@ in
       EDITOR = "${pkgs.helix}/bin/hx";
     };
     file = {
+      ".local/bin/apply-nix".source = lib.getExe' applyNix "apply-nix";
       ".config/conda".source = ../../dotfiles/conda;
       ".config/tmux".source = ../../dotfiles/tmux;
       ".config/wezterm".source = ../../dotfiles/wezterm;

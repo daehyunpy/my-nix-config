@@ -13,7 +13,7 @@ let
 in
 {
   imports = [
-    ./auto-deploy.nix
+    ./auto-apply.nix
     { home-manager.users.daehyun = import ../home; }
     { home-manager.users.daehyun = import ./home.nix; }
   ];

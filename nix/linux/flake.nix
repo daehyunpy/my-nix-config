@@ -13,21 +13,29 @@
       nixpkgs-unstable,
       home-manager,
     }:
+    let
+      homeProfile = "daehyun@poseidon";
+    in
     {
-      homeConfigurations."daehyun@poseidon" = home-manager.lib.homeManagerConfiguration {
+      homeConfigurations.${homeProfile} = home-manager.lib.homeManagerConfiguration {
         pkgs = import nixpkgs { system = "x86_64-linux"; };
         modules = [
           ./configuration.nix
+          ./auto-apply.nix
           ../home
           ./home.nix
           ./hosts/poseidon.nix
         ];
-        extraSpecialArgs = { inherit nixpkgs-unstable; };
+        extraSpecialArgs = {
+          inherit nixpkgs-unstable;
+          deploymentHomeProfile = homeProfile;
+          deploymentRevision = self.rev or "";
+        };
       };
 
       packages.x86_64-linux.tailscale-systemd =
         let
-          inherit (self.homeConfigurations."daehyun@poseidon") pkgs;
+          inherit (self.homeConfigurations.${homeProfile}) pkgs;
           tailscaled = pkgs.lib.getExe' pkgs.tailscale "tailscaled";
         in
         pkgs.writeTextDir "etc/systemd/system/tailscaled.service.d/10-nix.conf" ''
