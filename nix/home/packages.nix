@@ -22,6 +22,7 @@ pkgs: [
   pkgs.mosh # mobile shell for remote connections
   pkgs.neovim # extensible Vim-based text editor
   pkgs.nil # Nix language server
+  pkgs.nixd # Nix language server with option completion
   pkgs.nixfmt # Nix language formatter
   pkgs.nodejs # JavaScript runtime
   pkgs.rclone # sync tool for cloud storage
