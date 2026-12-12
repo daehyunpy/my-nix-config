@@ -39,6 +39,10 @@ Each managed Mac enables macOS Remote Login and runs `brew upgrade` daily at 02:
 
 The Dock pins `/System/Applications/Siri AI.app` for browsing Siri conversations, not the CoreServices Siri assistant.
 
+Thales launches Google Drive, Muse, and Plex Media Server hidden at graphical login. It also starts Proton Mail Bridge without opening its window and runs OrbStack without its GUI using `orb start`. [OrbStack does not auto-update without its GUI](https://docs.orbstack.dev/headless); update it with `brew upgrade --greedy orbstack`. The Jump Desktop viewer does not auto-start; Jump Desktop Connect is unchanged. Muse must still be installed separately.
+
+Before the first activation with this configuration, remove any existing entries for these apps from **System Settings → General → Login Items & Extensions → Open at Login** and turn off Proton Mail Bridge’s [Open on startup](https://proton.me/support/automatically-start-bridge) setting so only the repo starts them.
+
 ### Linux
 
 Poseidon (Fedora/WSL) uses the `daehyun@poseidon` configuration from `nix/linux/flake.nix`. Its Nix-managed Mosh uses Fedora's `/usr/bin/ssh` for compatibility with Fedora's system crypto policy:
