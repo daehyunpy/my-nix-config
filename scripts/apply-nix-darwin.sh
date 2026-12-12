@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repository=daehyunpy/my-nix-config
-origin=https://github.com/$repository.git
 profile=/nix/var/nix/profiles/system
 current=/run/current-system
 state=/var/db/nix-deploy
@@ -23,19 +21,6 @@ check_checkout() {
   status=$(checkout_git status --porcelain) || fail 'cannot inspect checkout'
   [[ -z $status ]] || fail 'checkout is dirty; leaving it untouched'
   checkout_git merge-base --is-ancestor HEAD "$1" || fail 'checkout cannot fast-forward to the validated commit'
-}
-
-ci_passed() {
-  local sha=$1
-  curl --fail --silent --show-error --max-time 20 \
-    --header 'Accept: application/vnd.github+json' \
-    "https://api.github.com/repos/$repository/actions/workflows/validate.yml/runs?branch=main&event=push&head_sha=$sha&per_page=1" |
-    jq -e --arg sha "$sha" --arg repo "$repository" '
-      .workflow_runs[0] |
-      .head_sha == $sha and .head_repository.full_name == $repo and
-      .head_branch == "main" and .event == "push" and
-      .status == "completed" and .conclusion == "success"
-    ' >/dev/null
 }
 
 ssh_ready() {
@@ -89,9 +74,11 @@ switch_system() {
 }
 
 deploy() {
-  [[ $(id -u) -eq 0 && $(hostname -s) == "$DEPLOY_HOST" ]] ||
-    fail "run as root on $DEPLOY_HOST only"
-  local previous generation revision remote sha node="" next
+  (($# <= 1)) || fail 'usage: apply-nix [hostname]'
+  local host previous generation revision remote sha node="" next
+  host=${1-$(hostname -s)}
+  [[ $(id -u) -eq 0 && $host == "$DEPLOY_HOST" ]] ||
+    fail "run as root for the configured host $DEPLOY_HOST only"
   previous=$(readlink "$current")
   profile_matches "$previous" || fail 'active system and profile do not agree'
   unattended_for_host "$previous" || fail "bootstrap the $DEPLOY_HOST unattended generation before deploying"
@@ -142,5 +129,5 @@ deploy() {
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
-  deploy
+  deploy "$@"
 fi

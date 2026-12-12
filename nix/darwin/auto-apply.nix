@@ -9,6 +9,7 @@
 let
   deployUser = config.system.primaryUser;
   deployDarwin = pkgs.writeShellApplication {
+    # Keep the installed name stable for the existing launchd job.
     name = "deploy-darwin";
     runtimeInputs = [
       config.nix.package
@@ -27,7 +28,8 @@ let
         export DEPLOY_TAILSCALE=${lib.escapeShellArg (lib.getExe' config.services.tailscale.package "tailscale")}
         export DEPLOY_TAILSCALE_SOCKET=${lib.escapeShellArg deploymentTailscaleSocket}
       ''}
-      ${builtins.readFile ./deploy-darwin.sh}
+      ${builtins.readFile ../../scripts/check-commit-ci.sh}
+      ${builtins.readFile ../../scripts/apply-nix-darwin.sh}
     '';
   };
 in

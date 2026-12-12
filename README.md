@@ -109,8 +109,13 @@ system=$(nix build --no-link --print-out-paths --no-update-lock-file "./nix/darw
 
 Use the same target for later manual switches if unattended deployments should continue. Manual activation is required for changes to the deployment timer itself: reloading that launchd job would interrupt the running deployment. The job refuses to switch from a generation that might reconcile Homebrew and App Store packages during rollback.
 
+## Automatic Nix apply on Linux
+
+The `nix-auto-apply.timer` systemd user timer runs at 04:00 local time and catches up when the user manager starts. It does not enable user lingering or start WSL. The job requires a clean `main`, validates the upstream commit’s CI, builds the pinned Home Manager profile, then fast-forwards the checkout and switches without `sudo`. View logs with `journalctl --user -u nix-auto-apply.service`.
+
 ## Maintenance
 
+- Apply with `apply-nix [hostname]` from `~/.local/bin`. On macOS, first [bootstrap the unattended generation](#automatic-nix-deployment-on-macos); the command then uses the same guarded deployment as the scheduled job. An explicit short hostname replaces `hostname -s` but must match the installed Darwin profile. On Linux and WSL, sync local `main` first; the command switches the configured Home Manager profile from that clean checkout, or selects `user@hostname` when a hostname is given.
 - Validate without activation: `bash scripts/check.sh` checks formatting and discovers every declared Home Manager and Darwin configuration; empty configuration sets or failed evaluations fail validation.
 - Update inputs: `nix flake update --flake nix/darwin` or `nix flake update --flake nix/linux`, then apply.
 - Garbage collection runs weekly and removes unreferenced generations older than 30 days, making them unavailable for rollback.
