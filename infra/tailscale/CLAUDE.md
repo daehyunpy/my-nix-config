@@ -2,7 +2,7 @@
 
 Read the [shared Terraform workflow](../CLAUDE.md) for reviewed-plan approval, verification, backups, runtime environment loading, and state handoff. Run every command below from the repository root in an operator checkout initialized against the authoritative state.
 
-This module owns the complete tailnet policy, DNS, device key-expiry settings, and approved subnet/exit routes. It does not manage tags, install clients, or change daemon preferences. Shared Home Manager tooling and Nix-managed client/services remain deferred in the [design spec](../../docs/superpowers/specs/2026-10-18-tailscale-management-design.md); the [implementation plan](../../docs/superpowers/plans/2026-10-20-tailscale-management.md) records completed work and deferred live gates. Use the native OpenTofu CLI; custom Python helpers remain deferred.
+This module owns the complete tailnet policy, DNS, device key-expiry settings, and approved subnet/exit routes. It does not manage tags, install clients, or change daemon preferences. See the [host cutover guide](../../README.md#host-cutover) for client and daemon management. Use the native OpenTofu CLI; custom Python helpers remain deferred.
 
 ## CLI and credential-free checks
 
@@ -96,4 +96,4 @@ Review a fresh plan: the released instance must not be imported, created, update
 - SSH policy accepts member-to-self access as `autogroup:nonroot` or `root`, without periodic browser checks. It applies to members' own devices, not only Muse or only `daehyun`. Omit comments and unused empty `tagOwners`/`sshTests` fields.
 - Validate HuJSON through Tailscale's read-only `POST /api/v2/tailnet/{tailnet}/acl/validate` endpoint. Temporary validator-only SSH tests can exercise ownership behavior without editing policy source. Inspect `data[].errors` as well as HTTP status: failed tests can return HTTP 200. Do not assume the pinned provider's plan runs these tests.
 - Preserve the member Funnel capability without publishing a service, plus existing device ownership, identities, routes, DNS, and expiry. No tag transition or credential expansion is in scope.
-- Leave host activation unchanged: Apollo's App Store client and encrypted state, Thales's Homebrew daemon, and Poseidon's Fedora 43 WSL vendor service remain intact. SSH enablement, route advertisements, exit-node activation, and Nix client/service management stay deferred.
+- Keep host activation separate from OpenTofu. Coordinate changes to route approvals with the corresponding host advertisements; an approved route alone does not make the host advertise it.
