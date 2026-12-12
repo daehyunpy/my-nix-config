@@ -2,13 +2,13 @@
   config,
   lib,
   pkgs,
+  deploymentTailscaleSocket,
   ...
 }:
 let
-  tailscaleSocket = "/var/run/tailscaled.socket";
   tailscale = lib.escapeShellArgs [
     (lib.getExe' config.services.tailscale.package "tailscale")
-    "--socket=${tailscaleSocket}"
+    "--socket=${deploymentTailscaleSocket}"
   ];
 in
 {
@@ -28,7 +28,7 @@ in
       lib.escapeShellArgs [
         (lib.getExe' config.services.tailscale.package "tailscaled")
         "--state=/Library/Tailscale/tailscaled.state"
-        "--socket=${tailscaleSocket}"
+        "--socket=${deploymentTailscaleSocket}"
       ]
     );
     serviceConfig.KeepAlive = true;

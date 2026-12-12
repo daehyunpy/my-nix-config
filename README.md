@@ -35,6 +35,8 @@ darwin-rebuild switch --flake ~/.config/nix/nix/darwin
 
 Homebrew formulae, casks, and App Store apps are declared in `nix/darwin/`. Unrestricted passwordless sudo for the admin group is intentional.
 
+Each managed Mac enables macOS Remote Login and runs `brew upgrade` daily at 02:00 local time, with output in `/var/log/homebrew-upgrade.log`. Before first activating the schedule, remove any equivalent cron job to avoid running both jobs.
+
 The Dock pins `/System/Applications/Siri AI.app` for browsing Siri conversations, not the CoreServices Siri assistant.
 
 ### Linux
@@ -85,6 +87,23 @@ Nix does not enroll devices, approve routes, or enable Tailscale SSH, Serve, or 
 - **Poseidon:** Build `nix build ./nix/linux#tailscale-systemd` on `x86_64-linux`. Compare the generated `etc/systemd/system/tailscaled.service.d/10-nix.conf` with `systemctl cat tailscaled` before installing it. It replaces only the start and cleanup commands; the vendor package, state, socket, and service environment stay in place. Keep the output in a root-owned Nix GC root before linking the drop-in under `/etc/systemd/system/tailscaled.service.d/`. Then reload systemd and restart the existing unit. To roll back, remove only this drop-in, reload systemd, and restart the vendor unit. Under WSL the service runs only while Fedora is running.
 
 After cutover, compare `tailscale status` with the prior device identity. On Thales, use `tailscale --socket=/var/run/tailscaled.socket status` to query the headless daemon rather than the App Store backend. From another device, verify peer connectivity, MagicDNS, the advertised subnet and exit routing, then check again after restart. Roll back if the identity changes or routing fails.
+
+## Automatic Nix deployment on macOS
+
+Each managed Mac checks upstream `main` daily at 04:00 local time. It switches only to an exact commit with passing `Validate configuration` CI and a successful local build. It fast-forwards the clean `~/.config/nix` checkout as its owner so live-linked dotfiles follow the deployed source; it does not touch other worktrees.
+
+The job checks local SSH before and after switching. On Thales it also checks that the headless Tailscale daemon is online with the same node identity. Apollo's App Store Tailscale client is not part of the system health gate. If validation after the switch fails, the job restores the previous system generation and does not retry that commit. Rollback does not rewind the checkout or live-linked dotfiles. Unattended activation skips Homebrew and App Store reconciliation; the separate Homebrew upgrade schedule is unaffected. Logs go to `/var/log/nix-deploy.log`.
+
+Bootstrap each Mac from a clean, validated `main`. Run from the repository root on the Mac itself; its short hostname must match `apollo` or `thales`:
+
+```sh
+host=$(hostname -s)
+system=$(nix build --no-link --print-out-paths --no-update-lock-file "./nix/darwin#${host}-unattended") &&
+  sudo nix-env -p /nix/var/nix/profiles/system --set "$system" &&
+  sudo "$system/sw/bin/darwin-rebuild" activate
+```
+
+Use the same target for later manual switches if unattended deployments should continue. Manual activation is required for changes to the deployment timer itself: reloading that launchd job would interrupt the running deployment. The job refuses to switch from a generation that might reconcile Homebrew and App Store packages during rollback.
 
 ## Maintenance
 

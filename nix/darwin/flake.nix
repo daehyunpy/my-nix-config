@@ -27,7 +27,11 @@
           ./configuration.nix
           ./hosts/apollo.nix
         ];
-        specialArgs = { inherit self nixpkgs-unstable; };
+        specialArgs = {
+          inherit self nixpkgs-unstable;
+          deploymentHost = "apollo";
+          deploymentTailscaleSocket = null;
+        };
       };
 
       darwinConfigurations.thales = nix-darwin.lib.darwinSystem {
@@ -38,7 +42,27 @@
           ./configuration.nix
           ./hosts/thales.nix
         ];
-        specialArgs = { inherit self nixpkgs-unstable; };
+        specialArgs = {
+          inherit self nixpkgs-unstable;
+          deploymentHost = "thales";
+          deploymentTailscaleSocket = "/var/run/tailscaled.socket";
+        };
       };
+
+      packages.aarch64-darwin = nixpkgs.lib.mapAttrs' (
+        host: system:
+        nixpkgs.lib.nameValuePair "${host}-unattended"
+          (system.extendModules {
+            modules = [
+              (
+                { lib, ... }:
+                {
+                  environment.etc."nix-deploy-unattended".text = "${host}\n";
+                  system.activationScripts.homebrew.text = lib.mkForce "";
+                }
+              )
+            ];
+          }).config.system.build.toplevel
+      ) self.darwinConfigurations;
     };
 }

@@ -60,3 +60,23 @@ Remove completed items from this document; use Git history and linked pull reque
 - Successfully run `nix build --no-link --no-update-lock-file './nix/linux#homeConfigurations."daehyun@poseidon".activationPackage'` on the selected Linux builder, using the committed lockfile.
 - Record the tested revision, build platform, and resulting activation-package output. Evaluation or obtaining a derivation path alone does not count as build verification.
 - Diagnose any build failure and review necessary configuration or dependency fixes explicitly; do not silently remove packages or update inputs to force success. Do not run Home Manager activation or change host services as part of this verification.
+
+## INFRA-10 — Manage Plex Media Server on Thales
+
+**Status:** Backlog
+**Outcome:** Plex starts reliably on Thales after a rebuild without losing its library or settings.
+
+**Done when:**
+- Declare and verify the supported startup mechanism, including whether Plex requires a macOS login session.
+- Preserve the existing library, media paths, and account state; keep these and credentials outside Git.
+- Verify startup and library access after a reboot.
+
+## INFRA-11 — Manage Kubernetes workloads on Thales
+
+**Status:** Backlog
+**Outcome:** Kubernetes workloads chosen for Thales can be deployed and recovered from versioned configuration.
+
+**Done when:**
+- Choose and document the cluster runtime and the workloads to host.
+- Version workload configuration; keep credentials and persistent data outside Git.
+- Verify deployment, restart, and recovery for the workloads.
