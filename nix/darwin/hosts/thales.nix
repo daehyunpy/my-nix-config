@@ -6,6 +6,14 @@
   ...
 }:
 let
+  openHidden = bundleId: [
+    "/usr/bin/open"
+    "-g"
+    "-j"
+    "-b"
+    bundleId
+  ];
+
   tailscale = lib.escapeShellArgs [
     (lib.getExe' config.services.tailscale.package "tailscale")
     "--socket=${deploymentTailscaleSocket}"
@@ -19,6 +27,30 @@ in
     home = "/Users/daehyun";
     shell = pkgs.fish;
   };
+
+  home-manager.users.daehyun.launchd.agents =
+    lib.mapAttrs
+      (_: args: {
+        enable = true;
+        config = {
+          LimitLoadToSessionType = "Aqua";
+          ProgramArguments = args;
+          RunAtLoad = true;
+        };
+      })
+      {
+        login-google-drive = openHidden "com.google.drivefs";
+        login-muse = openHidden "com.meta.endo";
+        login-orbstack = [
+          "${config.homebrew.prefix}/bin/orb"
+          "start"
+        ];
+        login-plex-media-server = openHidden "com.plexapp.plexmediaserver";
+        login-proton-mail-bridge = [
+          "/Applications/Proton Mail Bridge.app/Contents/MacOS/Proton Mail Bridge"
+          "--no-window"
+        ];
+      };
 
   services.tailscale.enable = true;
 
