@@ -5,6 +5,12 @@
   ...
 }:
 let
+  tailscaleSocket = "/var/run/tailscaled.socket";
+  tailscale = lib.escapeShellArgs [
+    (lib.getExe' config.services.tailscale.package "tailscale")
+    "--socket=${tailscaleSocket}"
+  ];
+
   # Local LLM: Ollama serves Gemma 4 12B on Thales only. Weights live in
   # ~/.ollama on the internal disk, not in git or the Nix store.
   ollamaModels = [ "gemma4:12b" ];
@@ -15,12 +21,6 @@ let
     HOME = ollamaHome;
     OLLAMA_HOST = "127.0.0.1:11434";
   };
-
-  tailscaleSocket = "/var/run/tailscaled.socket";
-  tailscale = lib.escapeShellArgs [
-    (lib.getExe' config.services.tailscale.package "tailscale")
-    "--socket=${tailscaleSocket}"
-  ];
 in
 {
   system.primaryUser = "daehyun";
