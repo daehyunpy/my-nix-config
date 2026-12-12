@@ -128,7 +128,9 @@
         "mode": "system"
     },
     "wrap_guides": [72, 79],
+    "ui_font_family": "ZedMono Nerd Font",
     "ui_font_size": 12,
+    "buffer_font_family": "ZedMono Nerd Font",
     "buffer_font_size": 10,
     "agent_ui_font_size": 12,
     "agent_buffer_font_size": 10,
