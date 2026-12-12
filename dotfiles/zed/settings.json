@@ -26,9 +26,6 @@
         "antigravity-acp": {
             "type": "registry"
         },
-        "gemini": {
-            "type": "registry"
-        },
         "github-copilot-cli": {
             "type": "registry"
         },
