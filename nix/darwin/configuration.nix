@@ -1,12 +1,19 @@
 {
+  config,
   pkgs,
   lib,
   self,
   nixpkgs-unstable,
   ...
 }:
+let
+  brew = config.homebrew;
+  brewHome = config.users.users.${brew.user}.home;
+  brewUpgradeLog = "/var/log/homebrew-upgrade.log";
+in
 {
   imports = [
+    ./auto-deploy.nix
     { home-manager.users.daehyun = import ../home; }
     { home-manager.users.daehyun = import ./home.nix; }
   ];
@@ -49,6 +56,32 @@
     enable = true;
     enableRosetta = true;
   };
+
+  launchd.daemons.homebrew-upgrade = {
+    environment = {
+      HOME = brewHome;
+      PATH = "${brew.prefix}/bin:/usr/bin:/bin:/usr/sbin:/sbin";
+    };
+
+    serviceConfig = {
+      UserName = brew.user;
+      WorkingDirectory = brewHome;
+      ProgramArguments = [
+        "${brew.prefix}/bin/brew"
+        "upgrade"
+      ];
+      StartCalendarInterval = [
+        {
+          Hour = 2;
+          Minute = 0;
+        }
+      ];
+      StandardOutPath = brewUpgradeLog;
+      StandardErrorPath = brewUpgradeLog;
+    };
+  };
+
+  services.openssh.enable = true;
 
   home-manager = {
     useGlobalPkgs = true;
