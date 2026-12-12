@@ -27,18 +27,15 @@ Remove completed items from this document; use Git history and linked pull reque
 
 ## INFRA-5 — Manage Tailscale clients and services through Nix
 
-**Status:** Deferred
-**Outcome:** Host-side Tailscale tooling and services are managed declaratively without changing device identity or existing behavior.
-**References:** Deferred phase in `docs/superpowers/specs/2026-10-18-tailscale-management-design.md`; stash named `WIP: Tailscale Nix configuration (not applied)` from `feat/tailscale-iac`; earlier committed implementation on `review/cursor-tailscale-pr1` at `314e775`.
-**Work left behind:** The host-side implementation and output rename were left out of `feat/tailscale-terraform`. The later draft remains in the stash from `feat/tailscale-iac`, not in that branch's committed files. The earlier shared CLI, native daemon module, output rename, and module-validation CI remain committed on `review/cursor-tailscale-pr1`.
-**Dependency:** Reconcile the older spec on `main` before implementation.
+**Status:** Pending host cutover and live verification
+**Outcome:** Thales and Poseidon use Nix-managed Tailscale daemons without replacing existing device identities or weakening Apollo's encrypted-state protection.
+**References:** [Host cutover guide](README.md#host-cutover)
 
 **Done when:**
-- Home Manager installs the shared CLI, and reusable nix-darwin/NixOS modules or a Fedora/WSL vendor-service drop-in manage native services.
-- Review both the earlier Cursor implementation and the later stash against current package versions and host state before reusing them. Do not merge the Cursor branch wholesale: its `infra/tailscale/` root, Muse-tag policy, historical Thales identity/subnet, and assumption that Poseidon uses NixOS are superseded by the Terraform-only design and current inventory.
-- Host package/service management remains separate from OpenTofu tailnet settings and deployment CI/CD.
-- Device identities, authentication state, local preferences, and Apollo's encrypted-state protection are preserved; recovery access is established before migrating one host at a time.
-- Actual daemon connectivity, SSH, DNS, routing, and startup behavior are verified after separately authorized activation.
+- On Thales, recover or verify the former daemon's private state and cut over to nix-darwin without creating a second daemon or node.
+- On Poseidon, verify the active Fedora unit and version match the drop-in's assumptions, build the drop-in on Linux, and preserve existing exit-node preferences during cutover.
+- On Apollo, retain the App Store client unless an equivalent state-protection mechanism is verified and migration is separately authorized.
+- After separately authorized activation, verify peer connectivity, SSH, DNS, subnet and exit routing, and behavior after restart. Keep OpenTofu settings and deployment CI/CD independent of host activation.
 
 ## INFRA-8 — Rename the GitHub repository through Terraform
 

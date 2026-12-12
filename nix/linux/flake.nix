@@ -24,5 +24,18 @@
         ];
         extraSpecialArgs = { inherit nixpkgs-unstable; };
       };
+
+      packages.x86_64-linux.tailscale-systemd =
+        let
+          inherit (self.homeConfigurations."daehyun@poseidon") pkgs;
+          tailscaled = pkgs.lib.getExe' pkgs.tailscale "tailscaled";
+        in
+        pkgs.writeTextDir "etc/systemd/system/tailscaled.service.d/10-nix.conf" ''
+          [Service]
+          ExecStart=
+          ExecStart=${tailscaled} --state=/var/lib/tailscale/tailscaled.state --socket=/run/tailscale/tailscaled.sock --port=''${PORT} $FLAGS
+          ExecStopPost=
+          ExecStopPost=${tailscaled} --cleanup
+        '';
     };
 }

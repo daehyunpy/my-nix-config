@@ -65,9 +65,26 @@ Start a new login session after activation; reconnect remote editors to reload t
 
 `infra/tailscale/` declaratively manages the existing tailnet's policy, DNS, device key-expiry settings, and route approvals. CI validates configuration without applying it.
 
-Host-side Tailscale installation and Nix-managed services remain deferred. Live DNS is Cloudflare-only, matching the declared configuration and verified deployment.
+Live tailnet DNS is Cloudflare-only. Tailscale commands, credentials, adoption, and provider-specific verification live in the [module guide](infra/tailscale/CLAUDE.md). Common planning, approval, state, and recovery rules live in the [shared Terraform workflow](infra/CLAUDE.md). The source relocation does not move ignored operator state: complete the documented state handoff before authenticated use of a relocated root.
 
-Tailscale commands, credentials, adoption, and provider-specific verification live in the [module guide](infra/tailscale/CLAUDE.md). Common planning, approval, state, and recovery rules live in the [shared Terraform workflow](infra/CLAUDE.md). The source relocation does not move ignored operator state: complete the documented state handoff before authenticated use of a relocated root.
+### Host-side clients
+
+Home Manager installs the Nix Tailscale CLI on all configured hosts. The shared macOS configuration also installs the App Store app on both Macs. Neither package declaration starts a second daemon.
+
+| Host | Active client/service | Host-side role |
+| --- | --- | --- |
+| Apollo | Existing Mac App Store client | Preserve encrypted node state; no second daemon |
+| Thales | nix-darwin system daemon | Advertise `192.168.2.0/24` and offer IPv4/IPv6 exit routing |
+| Poseidon | Fedora vendor unit with a Nix drop-in | Preserve existing daemon settings and exit-node role |
+
+### Host cutover
+
+Nix does not enroll devices, approve routes, or enable Tailscale SSH, Serve, or Funnel. Before changing a client, confirm its version, account, device ID, and route preferences; back up private state and the old service definition outside Git, and have console or LAN access independent of Tailscale. If the managed daemon is older than the previous one, confirm it can read the existing state before switching. Stop rather than reenroll if you cannot recover an existing identity. Muse and the Windows host are outside this host configuration.
+
+- **Thales:** Verify the former daemon's state at `/Library/Tailscale/tailscaled.state` and make sure no Homebrew daemon is still running. Keep the App Store client disconnected and VPN On Demand off while the headless daemon owns networking. Build with `darwin-rebuild build --flake nix/darwin#thales` before switching. The daemon reuses that state and `/var/run/tailscaled.socket`. A launchd job waits for the headless node to come online, then sets only the subnet and exit-route advertisements. Keep those routes aligned with OpenTofu approvals. If the job fails, check `/var/log/tailscale-routes.log` before rerunning it with `sudo launchctl kickstart system/org.nixos.tailscale-routes`.
+- **Poseidon:** Build `nix build ./nix/linux#tailscale-systemd` on `x86_64-linux`. Compare the generated `etc/systemd/system/tailscaled.service.d/10-nix.conf` with `systemctl cat tailscaled` before installing it. It replaces only the start and cleanup commands; the vendor package, state, socket, and service environment stay in place. Keep the output in a root-owned Nix GC root before linking the drop-in under `/etc/systemd/system/tailscaled.service.d/`. Then reload systemd and restart the existing unit. To roll back, remove only this drop-in, reload systemd, and restart the vendor unit. Under WSL the service runs only while Fedora is running.
+
+After cutover, compare `tailscale status` with the prior device identity. On Thales, use `tailscale --socket=/var/run/tailscaled.socket status` to query the headless daemon rather than the App Store backend. From another device, verify peer connectivity, MagicDNS, the advertised subnet and exit routing, then check again after restart. Roll back if the identity changes or routing fails.
 
 ## Maintenance
 

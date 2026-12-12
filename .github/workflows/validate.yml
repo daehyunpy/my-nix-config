@@ -47,6 +47,8 @@ jobs:
         run: bash scripts/check.sh format
       - name: Evaluate Linux configurations
         run: bash scripts/check.sh linux
+      - name: Build Tailscale systemd drop-in
+        run: nix build --no-link --no-update-lock-file ./nix/linux#tailscale-systemd
 
   darwin:
     name: Darwin evaluations
