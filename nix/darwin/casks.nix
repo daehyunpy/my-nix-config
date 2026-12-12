@@ -18,7 +18,7 @@
   "macos-fuse-t/cask/fuse-t-sshfs"
   "macos-fuse-t/cask/fuse-t"
   "miniconda"
-  "muse"
+  # "muse" # Disabled upstream because the vendor requires a signed download URL.
   "notion"
   "proton-drive"
   "proton-mail-bridge"
