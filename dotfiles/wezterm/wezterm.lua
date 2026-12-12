@@ -19,4 +19,5 @@ return {
     font = wezterm.font("ZedMono Nerd Font"),
     color_scheme = scheme_for_appearance(get_appearance()),
     quit_when_all_windows_are_closed = false,
+    window_close_confirmation = "NeverPrompt",
 }
