@@ -80,6 +80,8 @@ RCLONE_CONFIG_BACKUPS_ROOT_FOLDER_ID=<shared backup folder ID>
 RCLONE_CONFIG_BACKUPS_TOKEN='<full OAuth JSON>'
 ```
 
+For a custom Drive OAuth client, also set `RCLONE_CONFIG_BACKUPS_CLIENT_ID` and `RCLONE_CONFIG_BACKUPS_CLIENT_SECRET` to the credentials used to authorize the token. For a `drive.file` grant, set `RCLONE_CONFIG_BACKUPS_SCOPE=drive.file`.
+
 ```sh
 direnv exec . ./scripts/backup.sh --repo rclone:backups:my-host
 ```
@@ -90,14 +92,14 @@ The script has no default destination. Pass `--repo` as shown above, or set `RES
 
 Linux hosts can set `services.homeBackup.repository` to opt in to hourly backups and pass that destination to the script.
 
-Poseidon reuses `rclone:backups:charon` with no Restic password. Its timer reads `~/.config/nix/.env` as a systemd environment file. Before activation, confirm the existing snapshots are readable using environment-only authentication:
+Poseidon uses a new passwordless repository at `rclone:backups:poseidon`. Leave `charon` unchanged for historical restores. The timer reads `~/.config/nix/.env` as a systemd environment file. With `drive.file`, authorize the same OAuth client that will initialize and use the new repository. Check that the destination name is unused, then initialize it once before activation:
 
 ```sh
 direnv exec "$HOME/.config/nix" \
-  restic --no-lock --repo rclone:backups:charon --insecure-no-password snapshots
+  restic --repo rclone:backups:poseidon --insecure-no-password init
 ```
 
-Once the snapshots are readable, remove the hourly `~/.local/bin/backup` cron entry and wait for any running backup to finish before activating the timer.
+Confirm the new repository is readable with `restic --no-lock --repo rclone:backups:poseidon --insecure-no-password snapshots` in the same environment. Then remove the hourly `~/.local/bin/backup` cron entry and wait for any running backup to finish before activating the timer.
 
 The timer is a systemd user unit; enable user lingering if backups must run while logged out.
 
