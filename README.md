@@ -67,6 +67,48 @@ sudo chsh -s "$fish_path" "$USER"
 
 Start a new login session after activation; reconnect remote editors to reload the shell.
 
+## Home backups
+
+`scripts/backup.sh` backs up explicit paths with Restic on macOS and Linux. Run it from the checkout with Restic and rclone on `PATH`. The script adds no exclusions; backing up the entire home directory includes hidden files and credential files. Use a password-protected repository for whole-home backups.
+
+Use the non-secret Drive settings from [`.env.example`](.env.example) in the checkout's private `.env` (mode `0600`). Fill in these secrets without an `export` prefix:
+
+```dotenv
+RCLONE_CONFIG_BACKUPS_CLIENT_SECRET='<OAuth client secret>'
+RCLONE_CONFIG_BACKUPS_TOKEN='<full OAuth JSON>'
+RESTIC_PASSWORD='<strong random password>'
+```
+
+Use the token issued for the OAuth client ID and secret configured in `.env`.
+
+Generate the Restic password with `openssl rand -hex 32` in a private terminal and keep a recovery copy in your password manager.
+
+```sh
+direnv exec . ./scripts/backup.sh --repo rclone:backups:my-host -- "$HOME/Documents"
+```
+
+rclone can refresh an access token in memory, but it cannot save refreshed credentials back to `.env`.
+
+The script has no default destination. Pass `--repo` as shown above, or set `RESTIC_REPOSITORY`. macOS may require Full Disk Access for the app launching the command to read protected directories. No macOS schedule is installed.
+
+Linux hosts must set both `services.homeBackup.repository` and a nonempty `services.homeBackup.paths` list to schedule hourly backups. Poseidon's timer reads `~/.config/nix/.env` and backs up the configured home directory to `rclone:backups:poseidon`.
+
+To replace an empty passwordless `poseidon` repository, verify it has no snapshots and rename it to `poseidon-passwordless` before initializing a fresh `poseidon` with `RESTIC_PASSWORD` set. Leave `charon` unchanged for historical restores. With `drive.file`, initialize and use the new repository with the same OAuth client:
+
+```sh
+direnv exec "$HOME/.config/nix" \
+  restic --repo rclone:backups:poseidon init
+```
+
+Confirm the new repository is readable with `restic --no-lock --repo rclone:backups:poseidon snapshots` in the same environment. Once the backup paths and new job are verified, remove the hourly `~/.local/bin/backup` cron entry and wait for any running backup to finish before activating the timer.
+
+The timer is a systemd user unit; enable user lingering if backups must run while logged out.
+
+```sh
+systemctl --user list-timers home-backup.timer
+journalctl --user -u home-backup.service
+```
+
 ## Tailscale tailnet management
 
 `infra/tailscale/` declaratively manages the existing tailnet's policy, DNS, device key-expiry settings, and route approvals. CI validates configuration without applying it.
