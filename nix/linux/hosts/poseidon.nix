@@ -1,13 +1,10 @@
-{ config, lib, ... }:
+{ config, ... }:
 {
   home.homeDirectory = "/home/daehyun";
   programs.git.settings.user.email = "dyou@goremutual.ca";
 
   services.homeBackup.repository = "rclone:backups:poseidon";
-
-  systemd.user.services.home-backup = lib.mkIf (config.services.homeBackup.repository != null) {
-    Service.EnvironmentFile = "%h/.config/nix/.env";
-  };
+  services.homeBackup.paths = [ config.home.homeDirectory ];
 
   nixpkgs.overlays = [
     (_final: prev: {

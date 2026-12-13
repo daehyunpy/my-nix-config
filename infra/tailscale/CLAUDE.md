@@ -16,7 +16,7 @@ tofu -chdir=infra/tailscale validate
 
 ## Credentials and state
 
-The provider pins the inventoried tailnet in `main.tf`. Supply scoped credentials only through `TAILSCALE_OAUTH_CLIENT_ID` and `TAILSCALE_OAUTH_CLIENT_SECRET`; any `TAILSCALE_TAILNET` value must match it. Keep operator secrets outside Git and the Nix store in a mode-0600 private file. The repository's `.env.example` contains empty names only. Export the shared R2 variables and provider credentials before backend operations; root `.env` values are not loaded automatically, and worktrees do not receive that private file.
+The provider pins the inventoried tailnet in `main.tf`. Supply scoped credentials only through `TAILSCALE_OAUTH_CLIENT_ID` and `TAILSCALE_OAUTH_CLIENT_SECRET`; any `TAILSCALE_TAILNET` value must match it. Keep operator secrets outside Git and the Nix store in a mode-0600 private file. The repository's `.env.example` leaves credential values blank. Export the shared R2 variables and provider credentials before backend operations; root `.env` values are not loaded automatically, and worktrees do not receive that private file.
 
 The S3 backend uses the [shared R2 settings](../backend.s3.hcl); `backend.tf` declares key `tailscale/terraform.tfstate`. The local `infra/tailscale/terraform.tfstate` and older source-layout paths are historical migration sources, not an active default after cutover. Locate the existing authoritative state and follow the [shared migration procedure](../CLAUDE.md#worktree-state-handoff); backend selection does not establish completed migration. Never plan or import in an empty relocated root to replace existing state.
 

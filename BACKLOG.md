@@ -84,7 +84,7 @@ Remove completed items from this document; use Git history and linked pull reque
 ## INFRA-12 — Keep credentials out of home backups
 
 **Status:** Backlog
-**Outcome:** Passwordless Restic snapshots contain the intended home files without exposing credentials.
+**Outcome:** Restic snapshots contain the intended home files without including credentials.
 **Reference:** [Home backups](README.md#home-backups)
 
 **Done when:**

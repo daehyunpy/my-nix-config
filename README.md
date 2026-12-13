@@ -69,37 +69,38 @@ Start a new login session after activation; reconnect remote editors to reload t
 
 ## Home backups
 
-`scripts/backup.sh` backs up `$HOME` with Restic on macOS and Linux. Run it from the checkout with Restic and rclone on `PATH`. The script passes `--insecure-no-password`, so use a repository initialized without a Restic password. Google Drive authentication is still required.
+`scripts/backup.sh` backs up explicit paths with Restic on macOS and Linux. Run it from the checkout with Restic and rclone on `PATH`. The script adds no exclusions; backing up the entire home directory includes hidden files and credential files. Use a password-protected repository for whole-home backups.
 
-For backups without an `rclone.conf`, set these values in the checkout's private `.env` (mode `0600`), without an `export` prefix:
+Use the non-secret Drive settings from [`.env.example`](.env.example) in the checkout's private `.env` (mode `0600`). Fill in these secrets without an `export` prefix:
 
 ```dotenv
-RCLONE_CONFIG=/dev/null
-RCLONE_CONFIG_BACKUPS_TYPE=drive
-RCLONE_CONFIG_BACKUPS_ROOT_FOLDER_ID=<shared backup folder ID>
+RCLONE_CONFIG_BACKUPS_CLIENT_SECRET='<OAuth client secret>'
 RCLONE_CONFIG_BACKUPS_TOKEN='<full OAuth JSON>'
+RESTIC_PASSWORD='<strong random password>'
 ```
 
-For a custom Drive OAuth client, also set `RCLONE_CONFIG_BACKUPS_CLIENT_ID` and `RCLONE_CONFIG_BACKUPS_CLIENT_SECRET` to the credentials used to authorize the token. For a `drive.file` grant, set `RCLONE_CONFIG_BACKUPS_SCOPE=drive.file`.
+Use the token issued for the OAuth client ID and secret configured in `.env`.
+
+Generate the Restic password with `openssl rand -hex 32` in a private terminal and keep a recovery copy in your password manager.
 
 ```sh
-direnv exec . ./scripts/backup.sh --repo rclone:backups:my-host
+direnv exec . ./scripts/backup.sh --repo rclone:backups:my-host -- "$HOME/Documents"
 ```
 
 rclone can refresh an access token in memory, but it cannot save refreshed credentials back to `.env`.
 
 The script has no default destination. Pass `--repo` as shown above, or set `RESTIC_REPOSITORY`. macOS may require Full Disk Access for the app launching the command to read protected directories. No macOS schedule is installed.
 
-Linux hosts can set `services.homeBackup.repository` to opt in to hourly backups and pass that destination to the script.
+Linux hosts must set both `services.homeBackup.repository` and a nonempty `services.homeBackup.paths` list to schedule hourly backups. Poseidon's timer reads `~/.config/nix/.env` and backs up the configured home directory to `rclone:backups:poseidon`.
 
-Poseidon uses a new passwordless repository at `rclone:backups:poseidon`. Leave `charon` unchanged for historical restores. The timer reads `~/.config/nix/.env` as a systemd environment file. With `drive.file`, authorize the same OAuth client that will initialize and use the new repository. Check that the destination name is unused, then initialize it once before activation:
+To replace an empty passwordless `poseidon` repository, verify it has no snapshots and rename it to `poseidon-passwordless` before initializing a fresh `poseidon` with `RESTIC_PASSWORD` set. Leave `charon` unchanged for historical restores. With `drive.file`, initialize and use the new repository with the same OAuth client:
 
 ```sh
 direnv exec "$HOME/.config/nix" \
-  restic --repo rclone:backups:poseidon --insecure-no-password init
+  restic --repo rclone:backups:poseidon init
 ```
 
-Confirm the new repository is readable with `restic --no-lock --repo rclone:backups:poseidon --insecure-no-password snapshots` in the same environment. Then remove the hourly `~/.local/bin/backup` cron entry and wait for any running backup to finish before activating the timer.
+Confirm the new repository is readable with `restic --no-lock --repo rclone:backups:poseidon snapshots` in the same environment. Once the backup paths and new job are verified, remove the hourly `~/.local/bin/backup` cron entry and wait for any running backup to finish before activating the timer.
 
 The timer is a systemd user unit; enable user lingering if backups must run while logged out.
 
