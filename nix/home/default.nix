@@ -54,14 +54,17 @@ in
     };
     file = {
       ".local/bin/apply-nix".source = lib.getExe' applyNix "apply-nix";
-      ".config/conda".source = ../../dotfiles/conda;
-      ".config/tmux".source = ../../dotfiles/tmux;
-      ".config/wezterm".source = ../../dotfiles/wezterm;
-      ".config/zed".source = makeOutOfStore "${homePathString}/.config/nix/dotfiles/zed";
       ".omp/agent/models.yml".source =
         makeOutOfStore "${homePathString}/.config/nix/dotfiles/omp/models.yml";
       ".ssh/config".source = makeOutOfStore "${homePathString}/.config/nix/dotfiles/ssh/config";
     };
+  };
+
+  xdg.configFile = {
+    conda.source = ../../dotfiles/conda;
+    tmux.source = ../../dotfiles/tmux;
+    wezterm.source = ../../dotfiles/wezterm;
+    zed.source = makeOutOfStore "${homePathString}/.config/nix/dotfiles/zed";
   };
 
   programs.zsh.enable = true;

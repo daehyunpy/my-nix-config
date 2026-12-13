@@ -80,3 +80,14 @@ Remove completed items from this document; use Git history and linked pull reque
 - Choose and document the cluster runtime and the workloads to host.
 - Version workload configuration; keep credentials and persistent data outside Git.
 - Verify deployment, restart, and recovery for the workloads.
+
+## INFRA-12 — Keep credentials out of home backups
+
+**Status:** Backlog
+**Outcome:** Passwordless Restic snapshots contain the intended home files without exposing credentials.
+**Reference:** [Home backups](README.md#home-backups)
+
+**Done when:**
+- Define which home paths are backed up. Keep credential files, including the checkout's `.env`, private rclone configs, and SSH private keys, out of snapshots.
+- Verify with synthetic credentials that intended files can be restored and credential files are absent.
+- Review existing snapshots for exposure without displaying credentials, and document any required rotation or snapshot remediation.

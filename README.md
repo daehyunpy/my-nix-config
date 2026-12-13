@@ -67,6 +67,45 @@ sudo chsh -s "$fish_path" "$USER"
 
 Start a new login session after activation; reconnect remote editors to reload the shell.
 
+## Home backups
+
+`scripts/backup.sh` backs up `$HOME` with Restic on macOS and Linux. Run it from the checkout with Restic and rclone on `PATH`. The script passes `--insecure-no-password`, so use a repository initialized without a Restic password. Google Drive authentication is still required.
+
+For backups without an `rclone.conf`, set these values in the checkout's private `.env` (mode `0600`), without an `export` prefix:
+
+```dotenv
+RCLONE_CONFIG=/dev/null
+RCLONE_CONFIG_BACKUPS_TYPE=drive
+RCLONE_CONFIG_BACKUPS_ROOT_FOLDER_ID=<shared backup folder ID>
+RCLONE_CONFIG_BACKUPS_TOKEN='<full OAuth JSON>'
+```
+
+```sh
+direnv exec . ./scripts/backup.sh --repo rclone:backups:my-host
+```
+
+rclone can refresh an access token in memory, but it cannot save refreshed credentials back to `.env`.
+
+The script has no default destination. Pass `--repo` as shown above, or set `RESTIC_REPOSITORY`. macOS may require Full Disk Access for the app launching the command to read protected directories. No macOS schedule is installed.
+
+Linux hosts can set `services.homeBackup.repository` to opt in to hourly backups and pass that destination to the script.
+
+Poseidon reuses `rclone:backups:charon` with no Restic password. Its timer reads `~/.config/nix/.env` as a systemd environment file. Before activation, confirm the existing snapshots are readable using environment-only authentication:
+
+```sh
+direnv exec "$HOME/.config/nix" \
+  restic --no-lock --repo rclone:backups:charon --insecure-no-password snapshots
+```
+
+Once the snapshots are readable, remove the hourly `~/.local/bin/backup` cron entry and wait for any running backup to finish before activating the timer.
+
+The timer is a systemd user unit; enable user lingering if backups must run while logged out.
+
+```sh
+systemctl --user list-timers home-backup.timer
+journalctl --user -u home-backup.service
+```
+
 ## Tailscale tailnet management
 
 `infra/tailscale/` declaratively manages the existing tailnet's policy, DNS, device key-expiry settings, and route approvals. CI validates configuration without applying it.
