@@ -1,4 +1,5 @@
 [
+  "antigravity"
   "appcleaner"
   "chatgpt"
   "cuadriver"
