@@ -1,4 +1,6 @@
 [
+  "antigravity"
+  "antigravity-cli"
   "appcleaner"
   "chatgpt"
   "cuadriver"
